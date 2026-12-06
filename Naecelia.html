@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neacelia: Writing Studio</title>
+<style>
+  :root {
+    --ink: #2b2233;
+    --bg: #faf6f1;
+    --card: #ffffff;
+    --accent: #6b3fa0;
+    --accent-soft: #efe6f8;
+    --gold: #c9a227;
+    --muted: #7a7385;
+    --line: #e6dfd6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    background: linear-gradient(135deg, #2b1a45, #4a2a73);
+    color: #fff;
+    padding: 12px 24px;
+    flex-shrink: 0;
+  }
+  .head-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .title { font-family: Georgia, "Times New Roman", serif; font-size: 28px; letter-spacing: 1px; }
+  .title small { display: block; font-family: -apple-system, sans-serif; font-size: 12px; opacity: .75; letter-spacing: 0; margin-top: 2px; }
+  .stats { display: flex; gap: 22px; flex-wrap: wrap; }
+  .stat { text-align: center; }
+  .stat b { display: block; font-size: 22px; color: var(--gold); }
+  .stat span { font-size: 11px; opacity: .8; text-transform: uppercase; letter-spacing: .5px; }
+  .progress-wrap { margin-top: 10px; }
+  .progress-bar { height: 8px; background: rgba(255,255,255,.2); border-radius: 6px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--gold), #f3d36b); transition: width .4s; }
+  .progress-label { font-size: 12px; opacity: .85; margin-top: 4px; display: flex; justify-content: space-between; }
+
+  /* ---------- Nav ---------- */
+  nav { display: flex; gap: 6px; padding: 10px 24px 0; background: var(--bg); border-bottom: 1px solid var(--line); flex-shrink: 0; flex-wrap: wrap; }
+  nav button {
+    border: none; background: transparent; padding: 10px 18px; font-size: 14px; font-weight: 600;
+    color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent;
+  }
+  nav button.active { color: var(--accent); border-bottom-color: var(--accent); }
+  nav button:hover { color: var(--accent); }
+
+  main { flex: 1; min-height: 0; overflow: hidden; }
+  .tab { display: none; height: 100%; }
+  .tab.active { display: flex; }
+
+  /* ---------- Story tab ---------- */
+  .side { width: 220px; flex-shrink: 0; background: var(--card); border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+  .side h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); padding: 14px 14px 6px; }
+  .side-list { overflow-y: auto; flex: 1; padding: 0 8px; }
+  .side-item {
+    padding: 9px 10px; border-radius: 8px; cursor: pointer; font-size: 14px; margin-bottom: 3px;
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  }
+  .side-item:hover { background: var(--accent-soft); }
+  .side-item.active { background: var(--accent); color: #fff; }
+  .side-item small { opacity: .7; font-size: 11px; white-space: nowrap; }
+  .side-actions { padding: 10px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+
+  .btn {
+    border: 1px solid var(--accent); background: var(--accent); color: #fff; padding: 8px 14px;
+    border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; text-decoration: none; display: inline-block; text-align: center;
+  }
+  .btn.ghost { background: #fff; color: var(--accent); }
+  .btn.danger { background: #fff; color: #b42318; border-color: #e5b4ae; }
+  .btn:hover { filter: brightness(.95); }
+
+  .editor-pane { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 18px 28px; overflow-y: auto; }
+  .editor-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chapter-title {
+    font-family: Georgia, serif; font-size: 24px; border: none; background: transparent; color: var(--ink);
+    outline: none; flex: 1; min-width: 160px; border-bottom: 2px dashed var(--line); padding: 4px 0;
+  }
+  .editor-meta { font-size: 12px; color: var(--muted); }
+  textarea.story {
+    flex: 1; min-height: 360px; width: 100%; resize: none; border: 1px solid var(--line); border-radius: 12px;
+    padding: 22px 26px; font-family: Georgia, "Times New Roman", serif; font-size: 18px; line-height: 1.75;
+    background: #fffdfa; color: var(--ink); outline: none;
+  }
+  textarea.story:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .saved { font-size: 12px; color: #2f8f5b; opacity: 0; transition: opacity .3s; }
+  .saved.show { opacity: 1; }
+
+  /* ---------- Characters tab ---------- */
+  .char-main { flex: 1; overflow-y: auto; padding: 20px 28px; min-width: 0; }
+  .char-empty { text-align: center; color: var(--muted); margin-top: 80px; }
+  .char-empty h2 { font-family: Georgia, serif; color: var(--ink); margin-bottom: 8px; }
+  .char-header { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+  .avatar {
+    width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 24px; font-family: Georgia, serif; flex-shrink: 0;
+  }
+  .char-name-input { font-family: Georgia, serif; font-size: 28px; border: none; background: transparent; outline: none; border-bottom: 2px dashed var(--line); flex: 1; min-width: 160px; color: var(--ink); }
+  .subtabs { display: flex; gap: 6px; margin-bottom: 16px; }
+  .subtabs button { border: 1px solid var(--line); background: #fff; padding: 7px 16px; border-radius: 20px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .subtabs button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .sheet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field.wide { grid-column: 1 / -1; }
+  .field label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+  .field input, .field textarea, .field select {
+    border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; font-size: 14px; background: #fff; color: var(--ink);
+    font-family: inherit; outline: none;
+  }
+  .field textarea { min-height: 90px; resize: vertical; line-height: 1.5; }
+  .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  textarea.char-story { width: 100%; min-height: 420px; font-family: Georgia, serif; font-size: 17px; line-height: 1.7; border: 1px solid var(--line); border-radius: 12px; padding: 20px 24px; background: #fffdfa; outline: none; resize: vertical; color: var(--ink); }
+  textarea.char-story:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .hint { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+
+  /* ---------- Reminders / Links tab ---------- */
+  .page-wrap { flex: 1; overflow-y: auto; padding: 24px 28px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; max-width: 1100px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  .card h2 { font-family: Georgia, serif; font-size: 20px; margin-bottom: 6px; }
+  .card p { font-size: 14px; color: var(--muted); margin-bottom: 12px; line-height: 1.5; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  .row input[type="text"], .row input[type="url"], .row input[type="number"], .row input[type="time"] {
+    border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; font-size: 14px; flex: 1; min-width: 140px; outline: none; background: #fff; color: var(--ink);
+  }
+  .row input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .note { font-size: 12px; color: var(--muted); line-height: 1.5; margin-top: 8px; }
+  .status { font-size: 13px; font-weight: 600; margin-top: 6px; }
+  .status.ok { color: #2f8f5b; }
+  .status.bad { color: #b42318; }
+  .links { display: flex; flex-wrap: wrap; gap: 10px; }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #2b1a45; color: #fff; padding: 11px 20px; border-radius: 10px; font-size: 14px;
+    opacity: 0; transition: all .3s; z-index: 50; max-width: 90%;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 800px) {
+    body { height: auto; overflow: auto; }
+    main { overflow: visible; }
+    .tab.active { flex-direction: column; }
+    .side { width: 100%; max-height: 220px; border-right: none; border-bottom: 1px solid var(--line); }
+    .editor-pane, .char-main, .page-wrap { padding: 16px; overflow: visible; }
+    header { padding: 12px 16px; }
+    nav { padding: 8px 12px 0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-top">
+    <div class="title">Neacelia<small>Your book • your characters • your pace</small></div>
+    <div class="stats">
+      <div class="stat"><b id="statWords">0</b><span>Words</span></div>
+      <div class="stat"><b id="statPages">0</b><span>Pages</span></div>
+      <div class="stat"><b id="statToday">0</b><span>Today</span></div>
+      <div class="stat"><b id="statStreak">0</b><span>Day Streak</span></div>
+    </div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-label">
+      <span id="progressText">0% of goal</span>
+      <span>Goal: <span id="goalLabel">50,000</span> words</span>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <button data-tab="story" class="active">✍️ Story</button>
+  <button data-tab="characters">👥 Characters</button>
+  <button data-tab="reminders">⏰ Reminders &amp; Goals</button>
+  <button data-tab="links">🔗 Links &amp; Backup</button>
+</nav>
+
+<main>
+
+  <!-- ================= STORY TAB ================= -->
+  <section class="tab active" id="tab-story">
+    <div class="side">
+      <h3>Chapters</h3>
+      <div class="side-list" id="chapterList"></div>
+      <div class="side-actions">
+        <button class="btn" id="addChapter">+ New Chapter</button>
+        <button class="btn danger" id="delChapter">Delete Chapter</button>
+      </div>
+    </div>
+    <div class="editor-pane">
+      <div class="editor-bar">
+        <input class="chapter-title" id="chapterTitle" placeholder="Chapter title">
+        <div>
+          <span class="editor-meta" id="chapterMeta">0 words</span>
+          <span class="saved" id="savedFlag">✓ Saved</span>
+        </div>
+      </div>
+      <textarea class="story" id="storyText" placeholder="Once upon a time in Neacelia..."></textarea>
+      <div class="row" style="margin-top:12px;">
+        <button class="btn ghost" id="copyChapter">Copy this chapter (to paste into Google Docs)</button>
+        <a class="btn ghost" id="openDocBtn" href="#" target="_blank" rel="noopener">Open my Google Doc</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CHARACTERS TAB ================= -->
+  <section class="tab" id="tab-characters">
+    <div class="side">
+      <h3>Characters</h3>
+      <div class="side-list" id="charList"></div>
+      <div class="side-actions">
+        <button class="btn" id="addChar">+ New Character</button>
+        <button class="btn danger" id="delChar">Delete Character</button>
+      </div>
+    </div>
+    <div class="char-main" id="charMain"></div>
+  </section>
+
+  <!-- ================= REMINDERS TAB ================= -->
+  <section class="tab" id="tab-reminders">
+    <div class="page-wrap">
+      <div class="cards">
+
+        <div class="card">
+          <h2>Writing Goals</h2>
+          <p>Set the size of your book and a daily target. The header tracks both.</p>
+          <div class="row">
+            <label for="goalWords" style="font-size:13px;">Book goal (words)</label>
+            <input type="number" id="goalWords" min="1000" step="1000">
+          </div>
+          <div class="row">
+            <label for="dailyGoal" style="font-size:13px;">Daily goal (words)</label>
+            <input type="number" id="dailyGoal" min="50" step="50">
+          </div>
+          <div class="row">
+            <label for="wordsPerPage" style="font-size:13px;">Words per page</label>
+            <input type="number" id="wordsPerPage" min="100" step="10">
+          </div>
+          <button class="btn" id="saveGoals">Save Goals</button>
+          <div class="note">Tip: 50,000 words is a short novel (about 200 pages). Most novels land between 70,000 and 100,000.</div>
+        </div>
+
+        <div class="card">
+          <h2>Daily Reminder</h2>
+          <p>Pick a time. If this page is open (or installed as an app), you'll get a browser notification when it's time to write.</p>
+          <div class="row">
+            <input type="time" id="remindTime" value="19:00">
+            <button class="btn" id="saveReminder">Save Reminder</button>
+          </div>
+          <div class="row">
+            <button class="btn ghost" id="enableNotif">Enable Notifications</button>
+            <button class="btn ghost" id="testNotif">Send Test</button>
+          </div>
+          <div class="status" id="notifStatus"></div>
+          <div class="note">Browsers can only show notifications while the page is open somewhere (a pinned tab works well). To be reminded even when it's closed, use the options below.</div>
+        </div>
+
+        <div class="card">
+          <h2>Reminders That Reach Your Phone</h2>
+          <p>A website can't send text messages by itself. These get you the same result:</p>
+          <div class="row">
+            <button class="btn" id="downloadIcs">Download Calendar Reminder (.ics)</button>
+          </div>
+          <div class="note">
+            Open the downloaded file and your phone's calendar creates a repeating daily "Write Neacelia" event with an alert. Your calendar app delivers the notification, even when this site is closed.<br><br>
+            <b>For actual text messages (free):</b> on iPhone, use the Shortcuts app, create a Personal Automation at your chosen time, and add a "Send Message" action to yourself. On Android, Google Assistant routines or a free app like "Scheduled" can text you on a schedule.
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= LINKS TAB ================= -->
+  <section class="tab" id="tab-links">
+    <div class="page-wrap">
+      <div class="cards">
+
+        <div class="card">
+          <h2>Your Google Links</h2>
+          <p>Paste the links to your Google Doc and your project homepage so they're one click away.</p>
+          <div class="row">
+            <input type="url" id="docUrl" placeholder="Google Doc link">
+          </div>
+          <div class="row">
+            <input type="url" id="homeUrl" placeholder="Homepage / spreadsheet link">
+          </div>
+          <button class="btn" id="saveLinks">Save Links</button>
+          <div class="links" style="margin-top:14px;">
+            <a class="btn ghost" id="goDoc" href="#" target="_blank" rel="noopener">Open Google Doc</a>
+            <a class="btn ghost" id="goHome" href="#" target="_blank" rel="noopener">Open Homepage</a>
+          </div>
+          <div class="note">Google Docs can't be typed into from inside another website, so write here (which tracks your word and page counts) and copy chapters over using the copy button on the Story tab.</div>
+        </div>
+
+        <div class="card">
+          <h2>Backup &amp; Restore</h2>
+          <p>Everything is saved in this browser. Clearing your browser data would erase it, so export a backup regularly.</p>
+          <div class="row">
+            <button class="btn" id="exportBtn">Export Backup</button>
+            <label class="btn ghost" for="importFile" style="cursor:pointer;">Import Backup</label>
+            <input type="file" id="importFile" accept=".json" style="display:none;">
+          </div>
+          <div class="note">The backup is a single file containing all your chapters, characters, goals, and streak. Save it to Google Drive or email it to yourself.</div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================
+   STORAGE
+   ===================================================== */
+const KEY = "neacelia_studio_v1";
+
+function defaultState() {
+  return {
+    chapters: [{ id: uid(), title: "Chapter 1", text: "" }],
+    characters: [],
+    activeChapter: null,
+    activeChar: null,
+    goals: { book: 50000, daily: 500, wpp: 250 },
+    reminder: { time: "19:00", enabled: false, lastFired: "" },
+    links: { doc: "", home: "https://docs.google.com/spreadsheets/d/1ziBJFdCwHOe0-PDnOAYyy3JPm2pR03fIgs16ZY5zmK8/edit?usp=sharing" },
+    log: {} // { "YYYY-MM-DD": wordsWrittenThatDay }
+  };
+}
+
+function uid() { return Math.random().toString(36).slice(2, 10); }
+
+let state = load();
+if (!state.activeChapter) state.activeChapter = state.chapters[0].id;
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return Object.assign(defaultState(), JSON.parse(raw));
+  } catch (e) {}
+  return defaultState();
+}
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(state));
+}
+
+/* =====================================================
+   HELPERS
+   ===================================================== */
+const $ = id => document.getElementById(id);
+function countWords(t) { const m = (t || "").trim().match(/\S+/g); return m ? m.length : 0; }
+function today() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2800); }
+function esc(s) { return (s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+
+function getChapter() { return state.chapters.find(c => c.id === state.activeChapter) || state.chapters[0]; }
+function getChar() { return state.characters.find(c => c.id === state.activeChar) || null; }
+
+/* =====================================================
+   CHARACTER SHEET FIELDS (edit these to customize!)
+   ===================================================== */
+const SHEET_FIELDS = [
+  { key: "role", label: "Role in the story", type: "select", options: ["Protagonist", "Antagonist", "Deuteragonist", "Love Interest", "Mentor", "Sidekick", "Ally", "Rival", "Supporting", "Minor"] },
+  { key: "age", label: "Age", type: "text" },
+  { key: "species", label: "Species / Race / Origin", type: "text" },
+  { key: "occupation", label: "Occupation / Title", type: "text" },
+  { key: "appearance", label: "Appearance", type: "area", wide: true },
+  { key: "personality", label: "Personality & quirks", type: "area", wide: true },
+  { key: "backstory", label: "Backstory", type: "area", wide: true },
+  { key: "goals", label: "Goals & desires", type: "area" },
+  { key: "fears", label: "Fears & weaknesses", type: "area" },
+  { key: "strengths", label: "Strengths & skills", type: "area" },
+  { key: "relationships", label: "Relationships", type: "area" },
+  { key: "secrets", label: "Secrets", type: "area" },
+  { key: "voice", label: "Voice & speech style", type: "area" },
+  { key: "notes", label: "Free notes", type: "area", wide: true }
+];
+
+/* =====================================================
+   PROGRESS HEADER
+   ===================================================== */
+function totalWords() {
+  return state.chapters.reduce((n, c) => n + countWords(c.text), 0);
+}
+
+function computeStreak() {
+  let streak = 0;
+  const d = new Date();
+  // If nothing written today yet, start counting from yesterday so the streak isn't lost mid-day
+  if (!(state.log[today()] > 0)) d.setDate(d.getDate() - 1);
+  while (true) {
+    const key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    if (state.log[key] > 0) { streak++; d.setDate(d.getDate() - 1); } else break;
+  }
+  return streak;
+}
+
+function renderHeader() {
+  const w = totalWords();
+  const wpp = state.goals.wpp || 250;
+  const goal = state.goals.book || 50000;
+  const pct = Math.min(100, Math.round((w / goal) * 100));
+  $("statWords").textContent = w.toLocaleString();
+  $("statPages").textContent = Math.ceil(w / wpp).toLocaleString();
+  $("statToday").textContent = (state.log[today()] || 0).toLocaleString();
+  $("statStreak").textContent = computeStreak();
+  $("progressFill").style.width = pct + "%";
+  $("progressText").textContent = pct + "% of goal" + ((state.log[today()] || 0) >= state.goals.daily ? " • Daily goal hit! 🎉" : "");
+  $("goalLabel").textContent = goal.toLocaleString();
+}
+
+/* =====================================================
+   STORY TAB
+   ===================================================== */
+let lastCount = null; // words in the current chapter at last keystroke, for daily-log tracking
+
+function renderChapters() {
+  $("chapterList").innerHTML = state.chapters.map(c => `
+    <div class="side-item ${c.id === state.activeChapter ? "active" : ""}" data-id="${c.id}">
+      <span>${esc(c.title) || "Untitled"}</span><small>${countWords(c.text).toLocaleString()}w</small>
+    </div>`).join("");
+  $("chapterList").querySelectorAll(".side-item").forEach(el => {
+    el.addEventListener("click", () => { state.activeChapter = el.dataset.id; save(); loadChapterIntoEditor(); renderChapters(); });
+  });
+}
+
+function loadChapterIntoEditor() {
+  const c = getChapter();
+  $("chapterTitle").value = c.title;
+  $("storyText").value = c.text;
+  lastCount = countWords(c.text);
+  updateChapterMeta();
+}
+
+function updateChapterMeta() {
+  const c = getChapter();
+  const w = countWords(c.text);
+  $("chapterMeta").textContent = w.toLocaleString() + " words • " + Math.ceil(w / (state.goals.wpp || 250)) + " pages";
+}
+
+let saveTimer;
+function flashSaved() {
+  const f = $("savedFlag");
+  f.classList.add("show");
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => f.classList.remove("show"), 1200);
+}
+
+$("storyText").addEventListener("input", () => {
+  const c = getChapter();
+  const before = lastCount === null ? countWords(c.text) : lastCount;
+  c.text = $("storyText").value;
+  const after = countWords(c.text);
+  // Only count words ADDED toward today's total (deleting doesn't subtract your progress)
+  if (after > before) {
+    state.log[today()] = (state.log[today()] || 0) + (after - before);
+  }
+  lastCount = after;
+  save();
+  updateChapterMeta();
+  renderHeader();
+  renderChapters();
+  flashSaved();
+});
+
+$("chapterTitle").addEventListener("input", () => {
+  getChapter().title = $("chapterTitle").value;
+  save();
+  renderChapters();
+});
+
+$("addChapter").addEventListener("click", () => {
+  const n = state.chapters.length + 1;
+  const c = { id: uid(), title: "Chapter " + n, text: "" };
+  state.chapters.push(c);
+  state.activeChapter = c.id;
+  save();
+  renderChapters();
+  loadChapterIntoEditor();
+  $("chapterTitle").focus();
+});
+
+$("delChapter").addEventListener("click", () => {
+  if (state.chapters.length === 1) { toast("You need at least one chapter."); return; }
+  const c = getChapter();
+  if (!confirm('Delete "' + c.title + '"? This cannot be undone.')) return;
+  state.chapters = state.chapters.filter(x => x.id !== c.id);
+  state.activeChapter = state.chapters[0].id;
+  save();
+  renderChapters();
+  loadChapterIntoEditor();
+  renderHeader();
+});
+
+$("copyChapter").addEventListener("click", async () => {
+  const c = getChapter();
+  const text = c.title + "\n\n" + c.text;
+  try { await navigator.clipboard.writeText(text); toast("Copied! Paste it into your Google Doc."); }
+  catch (e) { $("storyText").select(); document.execCommand("copy"); toast("Copied! Paste it into your Google Doc."); }
+});
+
+/* =====================================================
+   CHARACTERS TAB
+   ===================================================== */
+let charSub = "sheet"; // "sheet" or "story"
+
+function renderCharList() {
+  if (!state.characters.length) {
+    $("charList").innerHTML = `<div style="padding:10px;font-size:13px;color:#7a7385;">No characters yet.</div>`;
+    return;
+  }
+  $("charList").innerHTML = state.characters.map(c => `
+    <div class="side-item ${c.id === state.activeChar ? "active" : ""}" data-id="${c.id}">
+      <span>${esc(c.name) || "Unnamed"}</span><small>${charWords(c).toLocaleString()}w</small>
+    </div>`).join("");
+  $("charList").querySelectorAll(".side-item").forEach(el => {
+    el.addEventListener("click", () => { state.activeChar = el.dataset.id; save(); renderCharList(); renderCharMain(); });
+  });
+}
+
+function charWords(c) {
+  let n = countWords(c.story);
+  SHEET_FIELDS.forEach(f => { n += countWords(c.sheet && c.sheet[f.key]); });
+  return n;
+}
+
+function renderCharMain() {
+  const c = getChar();
+  const el = $("charMain");
+  if (!c) {
+    el.innerHTML = `<div class="char-empty"><h2>Your cast lives here</h2><p>Add your first character with the button on the left.<br>Each one gets a full character sheet and their own story space.</p></div>`;
+    return;
+  }
+  const initial = (c.name || "?").trim().charAt(0).toUpperCase() || "?";
+  let body = "";
+  if (charSub === "sheet") {
+    body = `<div class="sheet-grid">` + SHEET_FIELDS.map(f => {
+      const val = esc((c.sheet && c.sheet[f.key]) || "");
+      let input;
+      if (f.type === "select") {
+        input = `<select data-key="${f.key}"><option value="">Choose...</option>` +
+          f.options.map(o => `<option ${c.sheet && c.sheet[f.key] === o ? "selected" : ""}>${o}</option>`).join("") + `</select>`;
+      } else if (f.type === "area") {
+        input = `<textarea data-key="${f.key}">${val}</textarea>`;
+      } else {
+        input = `<input type="text" data-key="${f.key}" value="${val}">`;
+      }
+      return `<div class="field ${f.wide ? "wide" : ""}"><label>${f.label}</label>${input}</div>`;
+    }).join("") + `</div>`;
+  } else {
+    body = `<p class="hint">Write ${esc(c.name) || "this character"}'s personal story here: scenes from their past, their arc through the book, deleted moments, inner monologue, anything.</p>
+            <textarea class="char-story" id="charStory" placeholder="${esc(c.name) || "Their"} story begins...">${esc(c.story || "")}</textarea>`;
+  }
+
+  el.innerHTML = `
+    <div class="char-header">
+      <div class="avatar">${esc(initial)}</div>
+      <input class="char-name-input" id="charName" placeholder="Character name" value="${esc(c.name)}">
+    </div>
+    <div class="subtabs">
+      <button data-sub="sheet" class="${charSub === "sheet" ? "active" : ""}">Character Sheet</button>
+      <button data-sub="story" class="${charSub === "story" ? "active" : ""}">Their Story</button>
+    </div>
+    ${body}`;
+
+  $("charName").addEventListener("input", e => {
+    c.name = e.target.value;
+    save();
+    renderCharList();
+    el.querySelector(".avatar").textContent = (c.name || "?").trim().charAt(0).toUpperCase() || "?";
+  });
+
+  el.querySelectorAll(".subtabs button").forEach(b => {
+    b.addEventListener("click", () => { charSub = b.dataset.sub; renderCharMain(); });
+  });
+
+  el.querySelectorAll("[data-key]").forEach(inp => {
+    const handler = () => {
+      c.sheet = c.sheet || {};
+      c.sheet[inp.dataset.key] = inp.value;
+      save();
+      renderCharList();
+    };
+    inp.addEventListener("input", handler);
+    inp.addEventListener("change", handler);
+  });
+
+  const cs = $("charStory");
+  if (cs) cs.addEventListener("input", () => { c.story = cs.value; save(); renderCharList(); });
+}
+
+$("addChar").addEventListener("click", () => {
+  const c = { id: uid(), name: "New Character", sheet: {}, story: "" };
+  state.characters.push(c);
+  state.activeChar = c.id;
+  charSub = "sheet";
+  save();
+  renderCharList();
+  renderCharMain();
+  const nameInput = $("charName");
+  if (nameInput) { nameInput.focus(); nameInput.select(); }
+});
+
+$("delChar").addEventListener("click", () => {
+  const c = getChar();
+  if (!c) { toast("Select a character first."); return; }
+  if (!confirm('Delete "' + (c.name || "this character") + '"? This cannot be undone.')) return;
+  state.characters = state.characters.filter(x => x.id !== c.id);
+  state.activeChar = state.characters.length ? state.characters[0].id : null;
+  save();
+  renderCharList();
+  renderCharMain();
+});
+
+/* =====================================================
+   TABS
+   ===================================================== */
+document.querySelectorAll("nav button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    btn.classList.add("active");
+    $("tab-" + btn.dataset.tab).classList.add("active");
+  });
+});
+
+/* =====================================================
+   GOALS
+   ===================================================== */
+function loadGoalsIntoForm() {
+  $("goalWords").value = state.goals.book;
+  $("dailyGoal").value = state.goals.daily;
+  $("wordsPerPage").value = state.goals.wpp;
+}
+
+$("saveGoals").addEventListener("click", () => {
+  state.goals.book = Math.max(1000, parseInt($("goalWords").value) || 50000);
+  state.goals.daily = Math.max(50, parseInt($("dailyGoal").value) || 500);
+  state.goals.wpp = Math.max(100, parseInt($("wordsPerPage").value) || 250);
+  save();
+  renderHeader();
+  updateChapterMeta();
+  toast("Goals saved.");
+});
+
+/* =====================================================
+   REMINDERS
+   ===================================================== */
+function notifSupported() { return "Notification" in window; }
+
+function updateNotifStatus() {
+  const el = $("notifStatus");
+  if (!notifSupported()) {
+    el.textContent = "This browser doesn't support notifications.";
+    el.className = "status bad";
+  } else if (Notification.permission === "granted") {
+    el.textContent = state.reminder.enabled
+      ? "Notifications on. Reminder set for " + state.reminder.time + "."
+      : "Notifications allowed. Save a reminder time to turn it on.";
+    el.className = "status ok";
+  } else if (Notification.permission === "denied") {
+    el.textContent = "Notifications are blocked. Allow them in your browser's site settings.";
+    el.className = "status bad";
+  } else {
+    el.textContent = "Click Enable Notifications to allow reminders.";
+    el.className = "status";
+  }
+}
+
+$("enableNotif").addEventListener("click", async () => {
+  if (!notifSupported()) { toast("Notifications aren't supported here."); return; }
+  const result = await Notification.requestPermission();
+  updateNotifStatus();
+  if (result === "granted") toast("Notifications enabled.");
+});
+
+function fireReminder(isTest) {
+  const w = state.log[today()] || 0;
+  const body = w >= state.goals.daily
+    ? "You already hit today's goal. Keep the momentum going!"
+    : "Neacelia is waiting. Even " + Math.max(50, state.goals.daily - w) + " words counts.";
+  if (notifSupported() && Notification.permission === "granted") {
+    new Notification("Time to write ✍️", { body });
+  } else {
+    toast("Time to write! " + body);
+  }
+  if (!isTest) { state.reminder.lastFired = today(); save(); }
+}
+
+$("testNotif").addEventListener("click", () => {
+  if (notifSupported() && Notification.permission !== "granted") {
+    toast("Enable notifications first.");
+    return;
+  }
+  fireReminder(true);
+});
+
+$("saveReminder").addEventListener("click", () => {
+  state.reminder.time = $("remindTime").value || "19:00";
+  state.reminder.enabled = true;
+  state.reminder.lastFired = "";
+  save();
+  updateNotifStatus();
+  toast("Reminder saved for " + state.reminder.time + ".");
+});
+
+// Check once a minute whether it's reminder time (only works while the page is open)
+setInterval(() => {
+  if (!state.reminder.enabled) return;
+  const now = new Date();
+  const hhmm = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+  if (hhmm === state.reminder.time && state.reminder.lastFired !== today()) {
+    fireReminder(false);
+  }
+}, 30000);
+
+// Calendar file: repeating daily event with an alarm, so the phone's calendar does the reminding
+$("downloadIcs").addEventListener("click", () => {
+  const [h, m] = (state.reminder.time || "19:00").split(":");
+  const d = new Date();
+  const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
+  const ics = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Neacelia Writing Studio//EN",
+    "BEGIN:VEVENT",
+    "UID:neacelia-" + uid() + "@writing-studio",
+    "DTSTAMP:" + stamp + "T000000Z",
+    "DTSTART:" + stamp + "T" + h + m + "00",
+    "DURATION:PT30M",
+    "RRULE:FREQ=DAILY",
+    "SUMMARY:Write Neacelia ✍️",
+    "DESCRIPTION:Time to work on your book. Even a few hundred words counts.",
+    "BEGIN:VALARM",
+    "TRIGGER:PT0M",
+    "ACTION:DISPLAY",
+    "DESCRIPTION:Write Neacelia",
+    "END:VALARM",
+    "END:VEVENT",
+    "END:VCALENDAR"
+  ].join("\r\n");
+  const blob = new Blob([ics], { type: "text/calendar" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "neacelia-writing-reminder.ics";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast("Open the downloaded file to add it to your calendar.");
+});
+
+/* =====================================================
+   LINKS & BACKUP
+   ===================================================== */
+function applyLinks() {
+  $("docUrl").value = state.links.doc || "";
+  $("homeUrl").value = state.links.home || "";
+  const doc = state.links.doc || "#";
+  const home = state.links.home || "#";
+  $("goDoc").href = doc;
+  $("openDocBtn").href = doc;
+  $("goHome").href = home;
+}
+
+function guardLink(e) {
+  if (!state.links.doc && (e.currentTarget.id === "goDoc" || e.currentTarget.id === "openDocBtn")) {
+    e.preventDefault();
+    toast("Add your Google Doc link on the Links & Backup tab first.");
+  }
+}
+$("goDoc").addEventListener("click", guardLink);
+$("openDocBtn").addEventListener("click", guardLink);
+
+$("saveLinks").addEventListener("click", () => {
+  state.links.doc = $("docUrl").value.trim();
+  state.links.home = $("homeUrl").value.trim();
+  save();
+  applyLinks();
+  toast("Links saved.");
+});
+
+$("exportBtn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "neacelia-backup-" + today() + ".json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast("Backup downloaded. Save it somewhere safe.");
+});
+
+$("importFile").addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!data.chapters || !Array.isArray(data.chapters)) throw new Error("bad file");
+      if (!confirm("This replaces everything currently in the studio with the backup. Continue?")) return;
+      state = Object.assign(defaultState(), data);
+      if (!state.chapters.length) state.chapters = defaultState().chapters;
+      if (!state.chapters.find(c => c.id === state.activeChapter)) state.activeChapter = state.chapters[0].id;
+      save();
+      initAll();
+      toast("Backup restored.");
+    } catch (err) {
+      toast("That file doesn't look like a Neacelia backup.");
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
+/* =====================================================
+   INIT
+   ===================================================== */
+function initAll() {
+  renderHeader();
+  renderChapters();
+  loadChapterIntoEditor();
+  renderCharList();
+  renderCharMain();
+  loadGoalsIntoForm();
+  $("remindTime").value = state.reminder.time || "19:00";
+  updateNotifStatus();
+  applyLinks();
+}
+
+initAll();
+</script>
+
+</body>
+</html>
